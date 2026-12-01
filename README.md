@@ -128,8 +128,8 @@ graph LR
 syscalls = { path = "path/to/syscalls-rust" }
 ```
 
-Requires **MSVC toolchain** (`x86_64-pc-windows-msvc` or `i686-pc-windows-msvc`).
-No nightly needed — stable Rust 1.100+ is sufficient.
+Requires the **x64 MSVC Rust toolchain** (`x86_64-pc-windows-msvc`). For x86 builds, add `i686-pc-windows-msvc` with `rustup target add i686-pc-windows-msvc` and cross-compile from x64.
+Stable Rust 1.100.0 or later is sufficient. This workspace pins Rust 1.100.1.
 
 ### Basic Memory Allocation
 

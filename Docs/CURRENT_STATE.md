@@ -7,7 +7,8 @@
 | | Value |
 |---|---|
 | Rust edition | **2024** |
-| MSRV | **1.99** |
+| MSRV | **1.100.0** |
+| Закреплённый toolchain | **1.100.1** |
 | Nightly required? | **Нет** -- всё на стабильном компиляторе |
 | `#![no_std]` | Да (под `cfg_attr(not(test), ...)` -- тесты работают) |
 | Cargo workspace | Да -- 2 крейта (`syscalls` + `syscalls-standalone`) |

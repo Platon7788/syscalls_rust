@@ -1,8 +1,8 @@
 # syscalls-standalone
 
 Generate a self-contained C/header/MASM bundle from the sibling `syscalls`
-library. Requires stable Rust 1.99+; the workspace pins Rust 1.99.0.
-The generator uses syn 2.0.119 to parse Rust syntax into an AST. Generated files can be integrated into
+library. Requires stable Rust 1.100.0 or later; the workspace pins Rust 1.100.1.
+The generator uses syn 3.0.10 to parse Rust syntax into an AST. Generated files can be integrated into
 an MSVC project without a Rust runtime dependency.
 
 Run from the repository root:
