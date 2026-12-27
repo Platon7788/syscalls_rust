@@ -1,5 +1,7 @@
 # Заметки и наблюдения syscalls-rust
 
+- [2026-12-01] Rust 1.100.1 закреплён; минимальная поддерживаемая версия остаётся 1.100.0. Все четыре registry-пакета `syscalls-standalone` уже на последних стабильных версиях: `syn` 3.0.10, `quote` 1.0.47, `proc-macro2` 1.0.107 и `unicode-ident` 1.0.27. У `syscalls` по-прежнему нет внешних зависимостей.
+
 - [2026-10-09] По решению владельца проверки выполняются только локально: `./tests/verify-quality.ps1 -Offline`. GitHub Actions workflow не публикуется. Скрипт проверяет генератор и заголовок; он не подтверждает корректность runtime/syscall ABI.
 
 - [2026-10-08] Authoritative init contract теперь в ARCHITECTURE/PROGRESS: terminal Failed, single-writer UnsafeCell и nonempty/nonfull publication. Исторические записи ниже про static-mut race не описывают текущую реализацию. Сам зависший native call всё ещё непрерываем; SDK budgets ограничивают caller wait.

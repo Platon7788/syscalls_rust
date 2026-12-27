@@ -1,0 +1,7 @@
+# xflow change engine: checkout-local state, never committed.
+# The engine appends missing entries here and never rewrites the file.
+.active
+.xflow-change.lock
+.xflow-change-archive
+**/.xflow-change-*.tmp
+changes/.xflow-new-*/

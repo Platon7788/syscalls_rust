@@ -1,0 +1,9 @@
+- [x] 1.1 Rewrite `emit_stub` in `syscalls-standalone/src/emit_asm_x64.rs` to drop RAS: no `sub rsp, 8`, no gadget write, no stack-arg shift; keep jumper_randomized `jmp r11`.
+- [x] 1.2 Prefix every emitted PROC with `endbr64`.
+- [x] 1.3 Update the file header comment in the generator to describe the new flow and remove RAS language; drop `EXTERN X_NtdllRetGadget`.
+- [x] 1.4 Remove `X_NtdllRetGadget` global and its initialization loop from `syscalls-standalone/src/emit_c.rs`.
+- [x] 1.5 Regenerate a fresh bundle into `target/verification/stubs-cet/` and diff it against the previous bundle for sanity. (`target/verification/stubs-cet/syscallsstubs.x64.asm`: 514 `endbr64`, 0 `NtdllRetGadget`.)
+- [x] 1.6 `cargo build --workspace` passes.
+- [x] 1.7 `cargo test --workspace` passes.
+- [x] 1.8 `cargo run --example test_syscalls` runs green (sanity for Rust runtime, which should be unaffected).
+- [x] 1.9 Notify the E-NxT session that the generator is fixed and that xhook needs to regenerate the bundle (`cargo run -p syscalls-standalone -- --out D:\GitHub\VsProjects\xhook\syscalls`); their tests will prove the FAST_FAIL is gone. (Sent via SendMessage msg_id a141289f.)

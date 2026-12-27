@@ -1,5 +1,10 @@
 # Журнал прогресса syscalls-rust
 
+## 2026-12-01 — Rust 1.100.1 и сверка зависимостей
+
+- Закреплён Rust 1.100.1; `Cargo.toml`, `Cargo.lock` и исходники не менялись. Версии и контрольные суммы всех registry-пакетов сверены с crates.io.
+- На Rust 1.100.0 и 1.100.1 прошли `cargo fmt --check`, Clippy с `-D warnings`, locked workspace tests и Release-сборки MSVC x64/i686. Обратный патч и отдельный сценарий отката восстановили исходный pin побайтно.
+
 ## 2026-10-09 — регенерация bundle в xhook
 
 - `cargo run -p syscalls-standalone -- --out D:\GitHub\VsProjects\xhook\syscalls`

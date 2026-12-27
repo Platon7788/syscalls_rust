@@ -73,12 +73,6 @@ typedef struct {
 
 static X_SYSCALL_LIST X_SyscallList; /* BSS: all zero on load */
 
-/* Return-address spoofing target (x64 stubs read this):
- * points at a single `ret` (0xC3) inside ntdll. Every `syscall; ret` gadget
- * we resolve ends with a bare `ret` at offset +2, so we lift the address of
- * one of those and cache it here. */
-void* X_NtdllRetGadget; /* exported so MASM stubs can EXTERN it */
-
 /* ---------- PEB structures ---------- */
 typedef struct _X_LIST_ENTRY {
     struct _X_LIST_ENTRY *Flink;
@@ -305,15 +299,7 @@ static int X_PopulateSyscallList(void) {
             }
         }
 
-        /* Pick a ntdll `ret` for RAS: byte +2 past any resolved `syscall; ret`
-         * gadget IS a bare `ret` (0xC3). Cache the first non-null one. */
-        for (uint32_t k = 0; k < count; ++k) {
-            uint8_t *g = (uint8_t*)X_SyscallList.Entries[k].SyscallAddress;
-            if (g) { X_NtdllRetGadget = g + 2; break; }
-        }
-
-        /* Publish: any thread seeing Count>0 sees fully-initialised entries
-         * AND the retaddr-spoofing gadget. */
+        /* Publish: any thread seeing Count>0 sees fully-initialised entries. */
         return X_PublishCount((long)count);
     }
 

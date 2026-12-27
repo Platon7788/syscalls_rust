@@ -1,0 +1,4 @@
+- [x] Compare every external lockfile entry against the stable crates.io release and confirm the stable Rust release.
+- [x] Run the locked baseline suite on x64 and i686 MSVC with Rust 1.100.0.
+- [x] Verify the candidate pin and rollback with the same suite, then install the verified pin.
+- [x] Check the final diff and align current documentation with the verified versions.

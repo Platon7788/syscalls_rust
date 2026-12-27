@@ -26,6 +26,8 @@ c-bindings/.claude/
 .mcp.json
 .xflow/
 CLAUDE.md
+.agents/
+.codex/
 
 # Build logs
 *.log
@@ -37,6 +39,7 @@ disasm_syscalls.txt
 
 # Backup files
 *.bak
+*.bak.lock
 *.wow64
 *.bloat_baseline
 

@@ -4,7 +4,7 @@ use crate::parse::Function;
 use std::fmt::Write as _;
 
 pub fn emit(functions: &[Function]) -> String {
-    let mut w = String::with_capacity(functions.len() * 400);
+    let mut w = String::with_capacity(functions.len() * 300);
 
     w.push_str(HEADER);
     for f in functions {
@@ -15,26 +15,25 @@ pub fn emit(functions: &[Function]) -> String {
 }
 
 const HEADER: &str = r#";
-; X-Syscalls -- MASM (x64) direct-syscall stubs (jumper_randomized + RAS)
+; X-Syscalls -- MASM (x64) direct-syscall stubs (jumper_randomized)
 ;
 ; Auto-generated -- DO NOT EDIT MANUALLY.
 ;
-; Return-Address Spoofing:
-;   Before the final `jmp r11` (which lands on `syscall; ret` in a random
-;   ntdll function), each stub rewrites the on-stack return address to point
-;   at a bare `ret` inside ntdll (X_NtdllRetGadget). The caller's real return
-;   address is preserved one slot lower so the double-ret sequence
-;     [syscall gadget's `ret`] -> [ntdll `ret` gadget] -> user code
-;   still lands in user code. Any kernel-side stack walk during the syscall
-;   sees the top frame anchored in ntdll, not in the calling module.
+; Per-stub flow:
+;   1. Save arg registers (rcx/rdx/r8/r9) into the caller's shadow space.
+;   2. Resolve a random ntdll `syscall; ret` gadget address -> r11.
+;   3. Resolve the syscall number -> eax.
+;   4. Restore args; `mov r10, rcx` (x64 syscall ABI).
+;   5. `jmp r11` -- the gadget's `ret` returns directly to the original caller.
 ;
-; Stack shape just before `jmp r11`:
-;   [rsp+0]  = X_NtdllRetGadget   (kernel sees this as caller)
-;   [rsp+8]  = real user_ret_addr (used after the second ret)
+; CET: the stub never rewrites [rsp], so the normal stack and the shadow stack
+; stay in sync. A consumer linked with /CETCOMPAT on a CPU with Intel CET-SS
+; runs the stub without raising FAST_FAIL_CONTROL_INVALID_RETURN_ADDRESS.
+; Each PROC starts with `endbr64` so the stub is a valid indirect-branch
+; target when CET-IBT is active.
 
 EXTERN X_GetSyscallNumber        : PROC
 EXTERN X_GetRandomSyscallAddress : PROC
-EXTERN X_NtdllRetGadget          : QWORD
 
 .code
 
@@ -43,13 +42,11 @@ EXTERN X_NtdllRetGadget          : QWORD
 fn emit_stub(w: &mut String, f: &Function) {
     let name = format!("X{}", f.pascal);
     let hash = format_hex(f.zw_hash);
-    // Extra args beyond the 4 that live in registers -- they sit on the
-    // caller's stack at [rsp+0x28..]. Our RAS pushes an 8-byte gadget slot,
-    // shifting rsp by -8, which desyncs where the kernel reads args 5..N.
-    // We copy those slots down by 8 to compensate.
-    let stack_args = f.params.len().saturating_sub(4);
 
     writeln!(w, "{} PROC", name).unwrap();
+    // Valid indirect-call landing pad under CET-IBT; no-op without IBT.
+    writeln!(w, "    endbr64").unwrap();
+
     // Save arg registers into caller-provided shadow space.
     writeln!(w, "    mov [rsp + 8],  rcx").unwrap();
     writeln!(w, "    mov [rsp + 10h], rdx").unwrap();
@@ -68,31 +65,16 @@ fn emit_stub(w: &mut String, f: &Function) {
     writeln!(w, "    mov ecx, {}", hash).unwrap();
     writeln!(w, "    call X_GetSyscallNumber").unwrap();
 
-    // Unwind our frame; rsp now points at user_ret_addr again.
+    // Unwind our frame; rsp now points at the caller's return address again.
     writeln!(w, "    add rsp, 28h").unwrap();
 
-    // RAS: reserve a slot; user_ret_addr stays at [rsp+8].
-    writeln!(w, "    sub rsp, 8").unwrap();
-    writeln!(w, "    mov rcx, [X_NtdllRetGadget]").unwrap();
-    writeln!(w, "    mov [rsp], rcx").unwrap();
+    // Restore args 1-4 from caller's shadow space.
+    writeln!(w, "    mov rcx, [rsp + 8]").unwrap();
+    writeln!(w, "    mov rdx, [rsp + 10h]").unwrap();
+    writeln!(w, "    mov r8,  [rsp + 18h]").unwrap();
+    writeln!(w, "    mov r9,  [rsp + 20h]").unwrap();
 
-    // Restore args 1-4 from caller's shadow (offsets shifted by 8).
-    writeln!(w, "    mov rcx, [rsp + 10h]").unwrap();
-    writeln!(w, "    mov rdx, [rsp + 18h]").unwrap();
-    writeln!(w, "    mov r8,  [rsp + 20h]").unwrap();
-    writeln!(w, "    mov r9,  [rsp + 28h]").unwrap();
-
-    // Shift args 5..N down 8 bytes so kernel finds them at [rsp+0x28..].
-    // r9 has already been restored, so overwriting the shadow[3] slot is safe.
-    // Use r10 as scratch -- it's reloaded with rcx just before the syscall
-    // and eax (holding syscall_num) must stay untouched.
-    for i in 0..stack_args {
-        let src = 0x30 + i * 8;
-        let dst = 0x28 + i * 8;
-        writeln!(w, "    mov r10, [rsp + {:X}h]", src).unwrap();
-        writeln!(w, "    mov [rsp + {:X}h], r10", dst).unwrap();
-    }
-
+    // x64 syscall ABI: arg1 goes in r10 (rcx is clobbered by SYSCALL).
     writeln!(w, "    mov r10, rcx").unwrap();
     writeln!(w, "    jmp r11").unwrap();
     writeln!(w, "{} ENDP\n", name).unwrap();
